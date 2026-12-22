@@ -7,6 +7,11 @@ use Symfony\Component\HttpFoundation\Response;
 
 class CacheBuilder implements CacheBuilderInterface, CacheSerializerInterface
 {
+    /**
+     * Keeps the status code with the stored headers, so no extra column is needed.
+     */
+    protected const STATUS_HEADER = 'x-wm-status';
+
     /** @var bool */
     protected $storeCache;
     /** @var array */
@@ -38,7 +43,8 @@ class CacheBuilder implements CacheBuilderInterface, CacheSerializerInterface
             $request->getMethod(),
             $body,
             $headers,
-            time() + $ttl
+            time() + $ttl,
+            $response->getStatusCode()
         );
     }
 
@@ -55,7 +61,7 @@ class CacheBuilder implements CacheBuilderInterface, CacheSerializerInterface
                 ? base64_encode(gzcompress($item->getBody()))
                 : '',
             'headers' => $includeContent
-                ? serialize($item->getHeaders())
+                ? serialize([self::STATUS_HEADER => [$item->getStatusCode()]] + $item->getHeaders())
                 : [],
             'expiry' => $item->getExpiry(),
         ];
@@ -63,13 +69,18 @@ class CacheBuilder implements CacheBuilderInterface, CacheSerializerInterface
 
     public function denormalize(array $row): Cache
     {
+        $headers = empty($row['headers']) ? [] : unserialize($row['headers'], ['allowed_classes' => false]);
+        $statusCode = (int) ($headers[self::STATUS_HEADER][0] ?? Response::HTTP_OK);
+        unset($headers[self::STATUS_HEADER]);
+
         return new Cache(
             (string) $row['id'],
             (string) $row['uri'],
             (string) $row['method'],
             empty($row['content']) ? '' : gzuncompress(base64_decode($row['content'])),
-            empty($row['headers']) ? [] : unserialize($row['headers'], ['allowed_classes' => false]),
-            (int) $row['expiry']
+            $headers,
+            (int) $row['expiry'],
+            $statusCode
         );
     }
 

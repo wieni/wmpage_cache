@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Fixed
+- Serve cached pages with their original status code. Every cached response was served with status `200`, including
+  cached `404` pages and redirects. Existing cache entries keep being served with status `200` until they expire or are
+  flushed.
+
 ## [1.1.1] - 2026-11-27
 ### Fixed
 - Add the request method to the cache key. A cached HEAD response has no body, but it shared its cache key with GET

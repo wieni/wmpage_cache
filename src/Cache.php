@@ -18,10 +18,12 @@ class Cache
     protected $headers;
     /** @var int */
     protected $expiry;
+    /** @var int */
+    protected $statusCode;
     /** @var CachedResponse */
     protected $response;
 
-    public function __construct(string $id, string $uri, string $method, string $body, array $headers, int $expiry)
+    public function __construct(string $id, string $uri, string $method, string $body, array $headers, int $expiry, int $statusCode = CachedResponse::HTTP_OK)
     {
         $this->id = $id;
         $this->uri = $uri;
@@ -29,6 +31,7 @@ class Cache
         $this->body = $body;
         $this->headers = $headers;
         $this->expiry = $expiry;
+        $this->statusCode = $statusCode;
     }
 
     public function getId(): string
@@ -62,6 +65,11 @@ class Cache
         return $this->expiry;
     }
 
+    public function getStatusCode(): int
+    {
+        return $this->statusCode;
+    }
+
     public function toResponse(): CachedResponse
     {
         if (isset($this->response)) {
@@ -70,7 +78,7 @@ class Cache
 
         $this->response = new CachedResponse(
             $this->body,
-            CachedResponse::HTTP_OK,
+            $this->statusCode,
             $this->headers
         );
 
