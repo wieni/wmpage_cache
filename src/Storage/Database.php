@@ -17,6 +17,8 @@ class Database implements StorageInterface
     protected $db;
     /** @var CacheSerializerInterface */
     protected $serializer;
+    /** @var array<string, true> */
+    protected $existingTables = [];
 
     public function __construct(
         Connection $db,
@@ -48,7 +50,7 @@ class Database implements StorageInterface
             $fields[] = 'headers';
         }
 
-        if (!$this->db->schema()->tableExists(self::TABLE_ENTRIES)) {
+        if (!$this->tableExists(self::TABLE_ENTRIES)) {
             throw new NoSuchCacheEntryException(
                 reset($ids),
                 'Cache entry table does not exist.'
@@ -70,11 +72,11 @@ class Database implements StorageInterface
     {
         $id = $item->getId();
 
-        if (!$this->db->schema()->tableExists(self::TABLE_ENTRIES)) {
+        if (!$this->tableExists(self::TABLE_ENTRIES)) {
             return;
         }
 
-        if (!$this->db->schema()->tableExists(self::TABLE_TAGS)) {
+        if (!$this->tableExists(self::TABLE_TAGS)) {
             return;
         }
 
@@ -115,7 +117,7 @@ class Database implements StorageInterface
 
     public function getExpired(int $amount): array
     {
-        if (!$this->db->schema()->tableExists(self::TABLE_ENTRIES)) {
+        if (!$this->tableExists(self::TABLE_ENTRIES)) {
             return [];
         }
 
@@ -133,11 +135,11 @@ class Database implements StorageInterface
             return [];
         }
 
-        if (!$this->db->schema()->tableExists(self::TABLE_ENTRIES)) {
+        if (!$this->tableExists(self::TABLE_ENTRIES)) {
             return [];
         }
 
-        if (!$this->db->schema()->tableExists(self::TABLE_TAGS)) {
+        if (!$this->tableExists(self::TABLE_TAGS)) {
             return [];
         }
 
@@ -155,11 +157,11 @@ class Database implements StorageInterface
             return;
         }
 
-        if (!$this->db->schema()->tableExists(self::TABLE_ENTRIES)) {
+        if (!$this->tableExists(self::TABLE_ENTRIES)) {
             return;
         }
 
-        if (!$this->db->schema()->tableExists(self::TABLE_TAGS)) {
+        if (!$this->tableExists(self::TABLE_TAGS)) {
             return;
         }
 
@@ -184,7 +186,7 @@ class Database implements StorageInterface
 
     public function flush(): void
     {
-        if (!$this->db->schema()->tableExists(self::TABLE_ENTRIES)) {
+        if (!$this->tableExists(self::TABLE_ENTRIES)) {
             return;
         }
 
@@ -196,6 +198,22 @@ class Database implements StorageInterface
         while (!empty($ids)) {
             $this->remove(array_splice($ids, 0, 50));
         }
+    }
+
+    /**
+     * Checks a table once per request, unless it doesn't exist yet.
+     */
+    protected function tableExists(string $table): bool
+    {
+        if (isset($this->existingTables[$table])) {
+            return true;
+        }
+
+        if (!$this->db->schema()->tableExists($table)) {
+            return false;
+        }
+
+        return $this->existingTables[$table] = true;
     }
 
     protected function assocRowToEntry(array $row): Cache
